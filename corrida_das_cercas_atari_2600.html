@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Corrida das Cercas - Atari 2600 Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050508;
+            --accent: #facc15;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: #ffffff;
+            font-family: 'Press Start 2P', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 10px;
+        }
+
+        .arcade-cabinet {
+            width: 100%;
+            max-width: 720px;
+            background: #111118;
+            border: 4px solid #333344;
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow: 0 0 35px rgba(0, 0, 0, 0.9), inset 0 0 15px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 4px;
+            font-size: 9px;
+            color: #a1a1aa;
+        }
+
+        .btn-icon {
+            background: #1e1e2c;
+            border: 2px solid #475569;
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 8px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.15s;
+        }
+
+        .btn-icon:hover {
+            background: #334155;
+        }
+
+        .btn-icon:active {
+            transform: scale(0.95);
+        }
+
+        .hud {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            background: #000;
+            border: 3px solid #2a2a38;
+            border-radius: 8px;
+            padding: 8px 6px;
+            text-align: center;
+            align-items: center;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .hud-label {
+            font-size: 7px;
+            color: #9ca3af;
+            letter-spacing: 0.5px;
+        }
+
+        .hud-value {
+            font-size: 11px;
+            color: #facc15;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .hud-value.hi-score {
+            color: #38bdf8;
+        }
+
+        .hud-value.lives {
+            color: #f43f5e;
+        }
+
+        .hud-value.stage {
+            color: #4ade80;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border: 4px solid #262636;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.9);
+            cursor: pointer;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0),
+                rgba(255, 255, 255, 0) 50%,
+                rgba(0, 0, 0, 0.22) 50%,
+                rgba(0, 0, 0, 0.22)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 5, 12, 0.88);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px;
+            z-index: 10;
+            gap: 12px;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .game-title {
+            font-size: clamp(14px, 3vw, 22px);
+            line-height: 1.5;
+            color: #facc15;
+            text-shadow: 3px 3px 0 #b45309;
+            animation: pulseTitle 1.6s infinite alternate;
+        }
+
+        @keyframes pulseTitle {
+            from { transform: scale(1); }
+            to { transform: scale(1.04); }
+        }
+
+        .instructions {
+            font-size: clamp(7px, 1.5vw, 9px);
+            line-height: 1.9;
+            color: #e2e8f0;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed #475569;
+            padding: 10px 14px;
+            border-radius: 8px;
+            max-width: 92%;
+        }
+
+        .instructions span {
+            color: #38bdf8;
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+            color: #000;
+            border: 3px solid #fef08a;
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(9px, 2vw, 12px);
+            padding: 11px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #854d0e;
+            transition: transform 0.08s, box-shadow 0.08s;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.08);
+        }
+
+        .btn-primary:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #854d0e;
+        }
+
+        .gameover-title {
+            font-size: clamp(16px, 3.2vw, 22px);
+            color: #ef4444;
+            text-shadow: 3px 3px 0 #7f1d1d;
+        }
+
+        .final-stats {
+            font-size: clamp(8px, 1.8vw, 10px);
+            line-height: 2;
+            color: #f8fafc;
+        }
+
+        .controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 2px 4px 0;
+        }
+
+        .controls-hint {
+            font-size: 8px;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+
+        .jump-btn {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border: 3px solid #bae6fd;
+            border-bottom: 5px solid #0369a1;
+            color: #000;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(56, 189, 248, 0.25);
+        }
+
+        .jump-btn:active {
+            transform: translateY(3px);
+            border-bottom-width: 2px;
+        }
+
+        @media (min-width: 640px) {
+            .hud-label { font-size: 8px; }
+            .hud-value { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="arcade-cabinet">
+        <div class="top-bar">
+            <span id="progressDisplay">META: 0%</span>
+            <button id="soundToggle" class="btn-icon" aria-label="Alternar som">SOM: ON</button>
+        </div>
+
+        <div class="hud">
+            <div class="hud-item">
+                <span class="hud-label">PONTOS</span>
+                <span id="scoreDisplay" class="hud-value">00000</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">RECORDE</span>
+                <span id="hiScoreDisplay" class="hud-value hi-score">00000</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">FASE</span>
+                <span id="stageDisplay" class="hud-value stage">1</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">VIDAS</span>
+                <span id="livesDisplay" class="hud-value lives">♥♥♥</span>
+            </div>
+        </div>
+
+        <div class="canvas-wrapper" id="canvasWrapper">
+            <canvas id="gameCanvas"></canvas>
+            <div class="scanlines"></div>
+
+            <!-- Tela Inicial -->
+            <div id="startScreen" class="overlay">
+                <h1 class="game-title">CORRIDA DAS CERCAS</h1>
+                <div class="instructions">
+                    Corra pela pista e pule todas as cercas!<br><br>
+                    <span>ESPAÇO / ↑ / W / TOQUE</span>: Pular<br>
+                    Chegue à <span>LINHA DE CHEGADA</span> para<br>
+                    comemorar e avançar para a próxima fase!
+                </div>
+                <button id="startBtn" class="btn-primary">INICIAR JOGO</button>
+            </div>
+
+            <!-- Tela de Game Over -->
+            <div id="gameOverScreen" class="overlay hidden">
+                <h2 class="gameover-title">FIM DE JOGO</h2>
+                <div class="final-stats">
+                    PONTOS: <span id="finalScore" style="color:#facc15">0</span><br>
+                    RECORDE: <span id="finalHiScore" style="color:#38bdf8">0</span><br>
+                    FASE ALCANÇADA: <span id="finalStage" style="color:#4ade80">1</span>
+                </div>
+                <button id="restartBtn" class="btn-primary">JOGAR NOVAMENTE</button>
+            </div>
+        </div>
+
+        <div class="controls-bar">
+            <div class="controls-hint">
+                TECLADO: ESPAÇO ou ↑<br>
+                CELULAR: Toque na tela ou no botão
+            </div>
+            <button id="jumpBtn" class="jump-btn">▲ PULAR</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ==========================================
+         * SINTETIZADOR RETRÔ (Web Audio API)
+         * ==========================================
+         */
+        class RetroSound {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+
+            playTone(freq, type, duration, vol = 0.08, slideTo = null) {
+                if (!this.enabled || !this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+                }
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+
+            jump() {
+                this.playTone(220, 'square', 0.14, 0.08, 520);
+            }
+
+            scorePoint() {
+                this.playTone(660, 'square', 0.07, 0.06, 880);
+            }
+
+            hit() {
+                this.playTone(180, 'sawtooth', 0.22, 0.12, 60);
+            }
+
+            celebrate() {
+                const melody = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                const times = [0, 110, 220, 340, 520, 640];
+                melody.forEach((freq, i) => {
+                    setTimeout(() => this.playTone(freq, 'square', 0.14, 0.08), times[i]);
+                });
+            }
+
+            firework() {
+                this.playTone(300 + Math.random() * 400, 'triangle', 0.16, 0.05, 90);
+            }
+
+            gameOver() {
+                const notes = [330, 293, 246, 174];
+                notes.forEach((n, i) => {
+                    setTimeout(() => this.playTone(n, 'sawtooth', 0.22, 0.1, n * 0.65), i * 170);
+                });
+            }
+        }
+
+        const sound = new RetroSound();
+
+        /**
+         * ==========================================
+         * CONFIGURAÇÃO DO CANVAS & PALETAS ATARI
+         * ==========================================
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Resolução virtual pixel art (16:9)
+        const VW = 480;
+        const VH = 270;
+        canvas.width = VW;
+        canvas.height = VH;
+
+        const GROUND_Y = 216;
+        const PLAYER_START_X = 68;
+
+        // Paletas clássicas estilo Atari 2600 que mudam a cada fase
+        const PALETTES = [
+            { sky: '#1e1b4b', horizon: '#312e81', ground: '#15803d', groundTop: '#4ade80', sun: '#facc15', fence: '#d97706', fenceHi: '#fbbf24' },
+            { sky: '#450a0a', horizon: '#7f1d1d', ground: '#92400e', groundTop: '#f59e0b', sun: '#fef08a', fence: '#e2e8f0', fenceHi: '#ffffff' },
+            { sky: '#082f49', horizon: '#0369a1', ground: '#0f766e', groundTop: '#2dd4bf', sun: '#f472b6', fence: '#f97316', fenceHi: '#fdba74' },
+            { sky: '#3b0764', horizon: '#6b21a8', ground: '#4d7c0f', groundTop: '#a3e635', sun: '#38bdf8', fence: '#f43f5e', fenceHi: '#fda4af' },
+            { sky: '#171717', horizon: '#262626', ground: '#1d4ed8', groundTop: '#60a5fa', sun: '#fde047', fence: '#ec4899', fenceHi: '#f9a8d4' }
+        ];
+
+        // UI Elements
+        const scoreEl = document.getElementById('scoreDisplay');
+        const hiScoreEl = document.getElementById('hiScoreDisplay');
+        const stageEl = document.getElementById('stageDisplay');
+        const livesEl = document.getElementById('livesDisplay');
+        const progressEl = document.getElementById('progressDisplay');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const soundToggle = document.getElementById('soundToggle');
+
+        // Estado do jogo
+        let gameState = 'START'; // START, PLAYING, CELEBRATING, GAMEOVER
+        let stage = 1;
+        let score = 0;
+        let hiScore = parseInt(localStorage.getItem('corrida_cercas_hi') || '0', 10);
+        let lives = 3;
+        let runSpeed = 165;
+        let stageDistance = 0;
+        let stageLength = 1900; // Distância até a linha de chegada
+        let lastTime = 0;
+        let screenShake = 0;
+        let celebrationTimer = 0;
+        let invulnTimer = 0;
+        let groundScroll = 0;
+
+        // Entidades
+        let obstacles = [];
+        let hearts = [];
+        let fireworks = [];
+        let clouds = [];
+
+        const player = {
+            x: PLAYER_START_X,
+            y: GROUND_Y,
+            w: 16,
+            h: 26,
+            vy: 0,
+            onGround: true,
+            animTimer: 0,
+            animFrame: 0
+        };
+
+        const friend = {
+            x: 0, // Calculado com base na distância restante
+            y: GROUND_Y,
+            w: 16,
+            h: 26
+        };
+
+        hiScoreEl.textContent = String(hiScore).padStart(5, '0');
+
+        /**
+         * ==========================================
+         * INICIALIZAÇÃO DE FASE E OBSTÁCULOS
+         * ==========================================
+         */
+        function initClouds() {
+            clouds = [];
+            for (let i = 0; i < 6; i++) {
+                clouds.push({
+                    x: Math.random() * VW,
+                    y: 26 + Math.random() * 68,
+                    w: 32 + Math.floor(Math.random() * 24),
+                    speed: 12 + Math.random() * 16
+                });
+            }
+        }
+
+        function buildStage(stageNum) {
+            stage = stageNum;
+            stageDistance = 0;
+            stageLength = 1800 + (stage - 1) * 350;
+            runSpeed = Math.min(310, 165 + (stage - 1) * 24);
+            obstacles = [];
+            hearts = [];
+            fireworks = [];
+
+            // Gera cercas e obstáculos espaçados ao longo da pista
+            let pos = 340;
+            const minGap = Math.max(155, 240 - (stage - 1) * 14);
+            const maxGap = Math.max(240, 340 - (stage - 1) * 16);
+
+            while (pos < stageLength - 180) {
+                const isDouble = stage >= 2 && Math.random() < 0.28;
+                const isTall = stage >= 3 && Math.random() < 0.3;
+                const h = isTall ? 30 : 22;
+                const w = isDouble ? 24 : 14;
+
+                obstacles.push({
+                    worldX: pos,
+                    w,
+                    h,
+                    type: isDouble ? 'double' : (isTall ? 'tall' : 'fence'),
+                    passed: false,
+                    hit: false
+                });
+
+                pos += minGap + Math.random() * (maxGap - minGap);
+            }
+
+            player.x = PLAYER_START_X;
+            player.y = GROUND_Y;
+            player.vy = 0;
+            player.onGround = true;
+            invulnTimer = 0;
+            updateHUD();
+        }
+
+        function startGame() {
+            sound.init();
+            score = 0;
+            lives = 3;
+            initClouds();
+            buildStage(1);
+            gameState = 'PLAYING';
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            lastTime = performance.now();
+        }
+
+        function updateHUD() {
+            scoreEl.textContent = String(Math.floor(score)).padStart(5, '0');
+            if (score > hiScore) {
+                hiScore = Math.floor(score);
+                localStorage.setItem('corrida_cercas_hi', String(hiScore));
+            }
+            hiScoreEl.textContent = String(hiScore).padStart(5, '0');
+            stageEl.textContent = String(stage);
+            livesEl.textContent = '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, 3 - lives));
+            const pct = Math.min(100, Math.floor((stageDistance / stageLength) * 100));
+            progressEl.textContent = `META: ${pct}%`;
+        }
+
+        function triggerJump() {
+            sound.init();
+            if (gameState !== 'PLAYING') return;
+            if (player.onGround) {
+                player.vy = -345;
+                player.onGround = false;
+                sound.jump();
+            }
+        }
+
+        /**
+         * ==========================================
+         * ANIMAÇÃO DE COMEMORAÇÃO (CORAÇÕES E FOGOS)
+         * ==========================================
+         */
+        function spawnFirework() {
+            const colors = ['#facc15', '#f43f5e', '#38bdf8', '#4ade80', '#e879f9', '#fb923c'];
+            const fx = 90 + Math.random() * (VW - 180);
+            const fy = 35 + Math.random() * 85;
+            const color = colors[Math.floor(Math.random() * colors.length)];
+
+            for (let i = 0; i < 16; i++) {
+                const angle = (Math.PI * 2 * i) / 16;
+                const spd = 45 + Math.random() * 55;
+                fireworks.push({
+                    x: fx,
+                    y: fy,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    color,
+                    life: 0.75 + Math.random() * 0.35
+                });
+            }
+            sound.firework();
+        }
+
+        function spawnHeart(x, y) {
+            hearts.push({
+                x: x + (Math.random() - 0.5) * 32,
+                y,
+                vx: (Math.random() - 0.5) * 20,
+                vy: -38 - Math.random() * 25,
+                life: 1.4
+            });
+        }
+
+        /**
+         * ==========================================
+         * ATUALIZAÇÃO (UPDATE)
+         * ==========================================
+         */
+        function update(dt) {
+            // Nuvens se movem sempre suavemente
+            for (const c of clouds) {
+                c.x -= c.speed * dt;
+                if (c.x + c.w < 0) c.x = VW + 10;
+            }
+
+            if (screenShake > 0) {
+                screenShake = Math.max(0, screenShake - dt * 25);
+            }
+
+            if (gameState === 'PLAYING') {
+                stageDistance += runSpeed * dt;
+                groundScroll = (groundScroll + runSpeed * dt) % 24;
+                score += dt * 12;
+
+                if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+
+                // Física do pulo
+                player.vy += 980 * dt; // Gravidade
+                player.y += player.vy * dt;
+                if (player.y >= GROUND_Y) {
+                    player.y = GROUND_Y;
+                    player.vy = 0;
+                    player.onGround = true;
+                }
+
+                // Animação de corrida
+                player.animTimer += dt;
+                if (player.animTimer > 0.1) {
+                    player.animFrame = (player.animFrame + 1) % 2;
+                    player.animTimer = 0;
+                }
+
+                // Checa colisão e pontuação nos obstáculos
+                for (const obs of obstacles) {
+                    const screenX = PLAYER_START_X + (obs.worldX - stageDistance);
+                    const obsTop = GROUND_Y - obs.h;
+
+                    // Pontua ao ultrapassar a cerca sem bater
+                    if (!obs.passed && screenX + obs.w < player.x) {
+                        obs.passed = true;
+                        if (!obs.hit) {
+                            score += 50;
+                            sound.scorePoint();
+                        }
+                    }
+
+                    // Colisão AABB com pequena tolerância para ser justo
+                    if (!obs.hit && invulnTimer <= 0) {
+                        const hitMargin = 3;
+                        const px1 = player.x + hitMargin;
+                        const px2 = player.x + player.w - hitMargin;
+                        const py2 = player.y - 2;
+
+                        if (px2 > screenX + 2 && px1 < screenX + obs.w - 2 && py2 > obsTop + 3) {
+                            obs.hit = true;
+                            lives--;
+                            invulnTimer = 1.1;
+                            screenShake = 8;
+                            sound.hit();
+
+                            if (lives <= 0) {
+                                gameState = 'GAMEOVER';
+                                sound.gameOver();
+                                document.getElementById('finalScore').textContent = String(Math.floor(score));
+                                document.getElementById('finalHiScore').textContent = String(hiScore);
+                                document.getElementById('finalStage').textContent = String(stage);
+                                gameOverScreen.classList.remove('hidden');
+                                updateHUD();
+                                return;
+                            }
+                        }
+                    }
+                }
+
+                // Verifica chegada na Linha de Chegada
+                if (stageDistance >= stageLength - 180) {
+                    gameState = 'CELEBRATING';
+                    celebrationTimer = 0;
+                    score += 250 * stage;
+                    sound.celebrate();
+                    spawnFirework();
+                }
+
+                updateHUD();
+            } else if (gameState === 'CELEBRATING') {
+                celebrationTimer += dt;
+                player.y = GROUND_Y;
+
+                // Dispara fogos e corações periódicos
+                if (Math.random() < dt * 2.8) {
+                    spawnFirework();
+                }
+                if (Math.random() < dt * 4.5) {
+                    spawnHeart(player.x + 22, GROUND_Y - 34);
+                }
+
+                // Atualiza corações
+                for (let i = hearts.length - 1; i >= 0; i--) {
+                    const h = hearts[i];
+                    h.x += h.vx * dt;
+                    h.y += h.vy * dt;
+                    h.life -= dt;
+                    if (h.life <= 0) hearts.splice(i, 1);
+                }
+
+                // Atualiza fogos
+                for (let i = fireworks.length - 1; i >= 0; i--) {
+                    const f = fireworks[i];
+                    f.x += f.vx * dt;
+                    f.y += f.vy * dt;
+                    f.vy += 65 * dt;
+                    f.life -= dt;
+                    if (f.life <= 0) fireworks.splice(i, 1);
+                }
+
+                // Após 3.2 segundos de festa, avança para a próxima fase
+                if (celebrationTimer >= 3.2) {
+                    buildStage(stage + 1);
+                    gameState = 'PLAYING';
+                }
+
+                updateHUD();
+            }
+        }
+
+        /**
+         * ==========================================
+         * RENDERIZAÇÃO PIXEL ART (ESTILO ATARI)
+         * ==========================================
+         */
+        function drawPixelHeart(x, y) {
+            ctx.fillStyle = '#f43f5e';
+            ctx.fillRect(x - 4, y - 3, 3, 3);
+            ctx.fillRect(x + 1, y - 3, 3, 3);
+            ctx.fillRect(x - 5, y - 1, 10, 3);
+            ctx.fillRect(x - 3, y + 2, 6, 2);
+            ctx.fillRect(x - 1, y + 4, 2, 2);
+            ctx.fillStyle = '#fda4af';
+            ctx.fillRect(x - 3, y - 2, 2, 1);
+        }
+
+        function drawCharacter(x, baseY, colorBody, colorHair, isWaving, frame, facingLeft = false) {
+            const hop = isWaving ? Math.abs(Math.sin(performance.now() * 0.012)) * 8 : 0;
+            const y = baseY - hop;
+
+            // Sombra
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.fillRect(x + 1, baseY - 2, 14, 3);
+
+            // Cabelo / Chapéu
+            ctx.fillStyle = colorHair;
+            ctx.fillRect(x + 3, y - 26, 10, 4);
+
+            // Rosto
+            ctx.fillStyle = '#fde68a';
+            ctx.fillRect(x + 3, y - 22, 10, 7);
+
+            // Olho
+            ctx.fillStyle = '#000';
+            if (facingLeft) {
+                ctx.fillRect(x + 4, y - 20, 2, 2);
+            } else {
+                ctx.fillRect(x + 10, y - 20, 2, 2);
+            }
+
+            // Corpo
+            ctx.fillStyle = colorBody;
+            ctx.fillRect(x + 2, y - 15, 12, 9);
+
+            // Braço acenando na comemoração
+            if (isWaving) {
+                const wave = Math.sin(performance.now() * 0.018) > 0 ? -4 : 0;
+                ctx.fillStyle = '#fde68a';
+                if (facingLeft) {
+                    ctx.fillRect(x - 2, y - 19 + wave, 4, 6);
+                } else {
+                    ctx.fillRect(x + 14, y - 19 + wave, 4, 6);
+                }
+            }
+
+            // Pernas
+            ctx.fillStyle = '#f8fafc';
+            if (!isWaving && player.onGround) {
+                if (frame === 0) {
+                    ctx.fillRect(x + 3, y - 6, 4, 6);
+                    ctx.fillRect(x + 9, y - 6, 4, 4);
+                } else {
+                    ctx.fillRect(x + 3, y - 6, 4, 4);
+                    ctx.fillRect(x + 9, y - 6, 4, 6);
+                }
+            } else {
+                ctx.fillRect(x + 3, y - 6, 4, 6);
+                ctx.fillRect(x + 9, y - 6, 4, 6);
+            }
+        }
+
+        function drawFence(x, w, h, pal) {
+            const topY = GROUND_Y - h;
+            // Postes verticais
+            ctx.fillStyle = pal.fence;
+            ctx.fillRect(x, topY, 4, h);
+            ctx.fillRect(x + w - 4, topY, 4, h);
+
+            // Barras horizontais
+            ctx.fillStyle = pal.fenceHi;
+            ctx.fillRect(x - 1, topY + 3, w + 2, 4);
+            ctx.fillRect(x - 1, topY + 12, w + 2, 4);
+
+            // Detalhe de sombra
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.fillRect(x + w - 2, topY, 2, h);
+        }
+
+        function drawFinishLine(x) {
+            // Faixa quadriculada no chão
+            for (let row = 0; row < 4; row++) {
+                for (let col = 0; col < 2; col++) {
+                    ctx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#000000';
+                    ctx.fillRect(x + col * 6, GROUND_Y + row * 6, 6, 6);
+                }
+            }
+
+            // Poste e bandeira "META"
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(x + 4, GROUND_Y - 72, 4, 72);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(x + 8, GROUND_Y - 72, 34, 16);
+            ctx.fillStyle = '#000';
+            ctx.font = '7px "Press Start 2P", monospace';
+            ctx.fillText('FIM', x + 13, GROUND_Y - 61);
+        }
+
+        function draw() {
+            const pal = PALETTES[(stage - 1) % PALETTES.length];
+            ctx.save();
+
+            if (screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+            }
+
+            // Céu gradiente retrô em faixas
+            ctx.fillStyle = pal.sky;
+            ctx.fillRect(0, 0, VW, VH);
+            ctx.fillStyle = pal.horizon;
+            ctx.fillRect(0, 145, VW, 71);
+
+            // Sol pixelado Atari
+            ctx.fillStyle = pal.sun;
+            ctx.fillRect(VW - 95, 36, 38, 38);
+            ctx.fillRect(VW - 89, 30, 26, 50);
+
+            // Nuvens em pixel art
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            for (const c of clouds) {
+                ctx.fillRect(c.x, c.y, c.w, 10);
+                ctx.fillRect(c.x + 8, c.y - 6, c.w - 16, 6);
+            }
+
+            // Chão e faixa superior
+            ctx.fillStyle = pal.ground;
+            ctx.fillRect(0, GROUND_Y, VW, VH - GROUND_Y);
+            ctx.fillStyle = pal.groundTop;
+            ctx.fillRect(0, GROUND_Y, VW, 6);
+
+            // Marcas de velocidade no chão
+            ctx.fillStyle = 'rgba(255,255,255,0.18)';
+            for (let gx = -groundScroll; gx < VW; gx += 24) {
+                ctx.fillRect(gx, GROUND_Y + 18, 10, 4);
+                ctx.fillRect(gx + 12, GROUND_Y + 34, 8, 3);
+            }
+
+            // Linha de chegada e personagem esperando
+            const finishScreenX = PLAYER_START_X + (stageLength - 180 - stageDistance);
+            if (finishScreenX < VW + 80) {
+                drawFinishLine(finishScreenX);
+                const isCelebrating = gameState === 'CELEBRATING';
+                drawCharacter(
+                    finishScreenX + 24,
+                    GROUND_Y,
+                    '#f472b6',
+                    '#facc15',
+                    isCelebrating,
+                    0,
+                    true
+                );
+            }
+
+            // Cercas / Obstáculos
+            for (const obs of obstacles) {
+                const ox = PLAYER_START_X + (obs.worldX - stageDistance);
+                if (ox + obs.w >= -10 && ox <= VW + 10) {
+                    drawFence(ox, obs.w, obs.h, pal);
+                }
+            }
+
+            // Jogador (pisca durante invulnerabilidade após esbarrar)
+            const blink = invulnTimer > 0 && Math.floor(performance.now() * 0.02) % 2 === 0;
+            if (!blink) {
+                drawCharacter(
+                    player.x,
+                    player.y,
+                    '#38bdf8',
+                    '#fde047',
+                    gameState === 'CELEBRATING',
+                    player.animFrame,
+                    false
+                );
+            }
+
+            // Corações flutuantes na celebração
+            for (const h of hearts) {
+                drawPixelHeart(h.x, h.y);
+            }
+
+            // Fogos de artifício
+            for (const f of fireworks) {
+                ctx.fillStyle = f.color;
+                ctx.fillRect(f.x, f.y, 4, 4);
+            }
+
+            // Mensagem de fase concluída
+            if (gameState === 'CELEBRATING') {
+                ctx.fillStyle = 'rgba(0,0,0,0.55)';
+                ctx.fillRect(VW / 2 - 125, 68, 250, 38);
+                ctx.fillStyle = '#facc15';
+                ctx.font = '12px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`FASE ${stage} CONCLUÍDA!`, VW / 2, 92);
+                ctx.textAlign = 'left';
+            }
+
+            ctx.restore();
+        }
+
+        function gameLoop(timestamp) {
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0);
+            lastTime = timestamp;
+
+            update(dt);
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        /**
+         * ==========================================
+         * EVENTOS DE TECLADO, TOQUE E BOTÕES
+         * ==========================================
+         */
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
+                e.preventDefault();
+                if (gameState === 'PLAYING') {
+                    triggerJump();
+                } else if (gameState === 'START' || gameState === 'GAMEOVER') {
+                    startGame();
+                }
+            }
+        });
+
+        document.getElementById('canvasWrapper').addEventListener('touchstart', (e) => {
+            if (gameState === 'PLAYING') {
+                e.preventDefault();
+                triggerJump();
+            }
+        }, { passive: false });
+
+        document.getElementById('canvasWrapper').addEventListener('mousedown', () => {
+            if (gameState === 'PLAYING') {
+                triggerJump();
+            }
+        });
+
+        document.getElementById('jumpBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            triggerJump();
+        }, { passive: false });
+        document.getElementById('jumpBtn').addEventListener('mousedown', triggerJump);
+
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', startGame);
+
+        soundToggle.addEventListener('click', () => {
+            sound.init();
+            const isOn = sound.toggle();
+            soundToggle.textContent = isOn ? 'SOM: ON' : 'SOM: OFF';
+        });
+
+        window.onload = () => {
+            initClouds();
+            buildStage(1);
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
